@@ -101,7 +101,7 @@ export class ZoomFeature implements Feature {
     );
 
     for (const cb of this.zoomInCallbacks) {
-      cb(view, pos);
+      cb(view, range.from);
     }
   }
 

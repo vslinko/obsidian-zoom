@@ -40,10 +40,15 @@ Hide everything except the list/heading and its content.
 | ---------------------------- | :-----------------------------------------: | :--------------------------------------------: |
 | Zoom in                      |         <kbd>Ctrl</kbd><kbd>.</kbd>         |         <kbd>Command</kbd><kbd>.</kbd>         |
 | Zoom out the entire document | <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>.</kbd> | <kbd>Command</kbd><kbd>Shift</kbd><kbd>.</kbd> |
+| Zoom out one level           | <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>.</kbd>   | <kbd>Command</kbd><kbd>Option</kbd><kbd>.</kbd> |
 
 | Setting                                | Default value |
 | -------------------------------------- | :-----------: |
 | Zooming in when clicking on the bullet |    `true`     |
+
+### Compact breadcrumb navigation
+
+When zoomed deep into nested content, the breadcrumb header automatically collapses to show only the root, the last two levels, and an "…" button in between. Click "…" to expand and see the full path. Each breadcrumb shows a tooltip with its full title on hover.
 
 ### Debug mode
 

@@ -1,5 +1,6 @@
 import { Notice, Plugin } from "obsidian";
 
+import { foldable } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
@@ -116,6 +117,61 @@ export class ZoomFeature implements Feature {
     }
   }
 
+  public zoomOutOneLevel(view: EditorView) {
+    const l = this.logger.bind("ZoomFeature:zoomOutOneLevel");
+    l("zooming out one level");
+
+    const parentRange = this.findParentZoomTarget(view);
+    if (parentRange) {
+      l("zooming out to parent", parentRange.from, parentRange.to);
+      this.keepOnlyZoomedContentVisible.keepOnlyZoomedContentVisible(
+        view,
+        parentRange.from,
+        parentRange.to
+      );
+      // Refresh breadcrumb header for the parent level
+      for (const cb of this.zoomInCallbacks) {
+        cb(view, parentRange.from);
+      }
+    } else {
+      this.zoomOut(view);
+    }
+  }
+
+  /**
+   * Find the parent heading or list item that contains the current visible range.
+   * Scans upward from the start of the visible range and returns the first foldable
+   * line whose fold range encompasses the current visible range.
+   */
+  private findParentZoomTarget(view: EditorView) {
+    const visible =
+      this.keepOnlyZoomedContentVisible.calculateVisibleContentRange(
+        view.state
+      );
+    if (!visible) return null;
+
+    const state = view.state;
+    let pos = visible.from - 1;
+
+    while (pos > 0) {
+      const line = state.doc.lineAt(pos);
+
+      const isHeading = /^(#{1,6})\s/.test(line.text);
+      const isList = /^\s*([-*+]|\d+\.)\s/.test(line.text);
+
+      if (isHeading || isList) {
+        const foldRange = foldable(state, line.from, line.to);
+        if (foldRange && foldRange.to >= visible.to) {
+          return { from: line.from, to: foldRange.to };
+        }
+      }
+
+      pos = line.from - 1;
+    }
+
+    return null;
+  }
+
   async load() {
     this.plugin.registerEditorExtension(
       this.keepOnlyZoomedContentVisible.getExtension()
@@ -145,6 +201,20 @@ export class ZoomFeature implements Feature {
       hotkeys: [
         {
           modifiers: ["Mod", "Shift"],
+          key: ".",
+        },
+      ],
+    });
+
+    this.plugin.addCommand({
+      id: "zoom-out-one-level",
+      name: "Zoom out one level",
+      icon: "zoom-out",
+      editorCallback: (editor) =>
+        this.zoomOutOneLevel(getEditorViewFromEditor(editor)),
+      hotkeys: [
+        {
+          modifiers: ["Mod", "Alt"],
           key: ".",
         },
       ],

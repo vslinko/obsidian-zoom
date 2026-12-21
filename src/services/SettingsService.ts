@@ -3,18 +3,21 @@ import { Platform } from "obsidian";
 export interface ObsidianZoomPluginSettings {
   debug: boolean;
   zoomOnClick: boolean;
+  unindentZoomedContent: boolean;
 }
 
 interface ObsidianZoomPluginSettingsJson {
   debug: boolean;
   zoomOnClick: boolean;
   zoomOnClickMobile: boolean;
+  unindentZoomedContent: boolean;
 }
 
 const DEFAULT_SETTINGS: ObsidianZoomPluginSettingsJson = {
   debug: false,
   zoomOnClick: true,
   zoomOnClickMobile: false,
+  unindentZoomedContent: true,
 };
 
 export interface Storage {
@@ -33,6 +36,7 @@ const zoomOnClickProp = Platform.isDesktop
 const mappingToJson = {
   zoomOnClick: zoomOnClickProp,
   debug: "debug",
+  unindentZoomedContent: "unindentZoomedContent",
 } as {
   [key in keyof ObsidianZoomPluginSettings]: keyof ObsidianZoomPluginSettingsJson;
 };
@@ -59,6 +63,13 @@ export class SettingsService implements ObsidianZoomPluginSettings {
   }
   set zoomOnClick(value: boolean) {
     this.set("zoomOnClick", value);
+  }
+
+  get unindentZoomedContent() {
+    return this.values.unindentZoomedContent;
+  }
+  set unindentZoomedContent(value: boolean) {
+    this.set("unindentZoomedContent", value);
   }
 
   onChange<T extends K>(key: T, cb: Callback<T>) {

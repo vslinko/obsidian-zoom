@@ -24,6 +24,20 @@ class ObsidianZoomPluginSettingTab extends PluginSettingTab {
       });
 
     new Setting(containerEl)
+      .setName("Remove indentation when zoomed in")
+      .setDesc(
+        "Visually align the zoomed list item to the first level without modifying the document."
+      )
+      .addToggle((toggle) => {
+        toggle
+          .setValue(this.settings.unindentZoomedContent)
+          .onChange(async (value) => {
+            this.settings.unindentZoomedContent = value;
+            await this.settings.save();
+          });
+      });
+
+    new Setting(containerEl)
       .setName("Debug mode")
       .setDesc(
         "Open DevTools (Command+Option+I or Control+Shift+I) to copy the debug logs."

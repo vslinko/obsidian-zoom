@@ -165,6 +165,11 @@ export class UnindentZoomedContent {
       return deletionResult;
     }
 
+    const indentResult = this.filterDisallowedIndentation(tr);
+    if (indentResult !== null) {
+      return indentResult;
+    }
+
     const selectionResult = this.filterHiddenIndentSelection(tr);
     if (selectionResult !== null) {
       return selectionResult;
@@ -260,6 +265,83 @@ export class UnindentZoomedContent {
           }
         }
       }
+    }
+
+    return null;
+  }
+
+  private filterDisallowedIndentation(
+    tr: Transaction
+  ): TransactionSpec | readonly TransactionSpec[] | null {
+    if (!tr.docChanged || tr.isUserEvent("undo") || tr.isUserEvent("redo")) {
+      return null;
+    }
+
+    const prevState = tr.startState.field(this.unindentStateField);
+    if (prevState.baseIndentColumns === 0 || !prevState.visibleRange) {
+      return null;
+    }
+
+    const { from: visibleFrom, to: visibleTo } = prevState.visibleRange;
+    const tabSize = tr.startState.tabSize;
+    let isPureIndentChange = true;
+    let isDisallowed = false;
+
+    tr.changes.iterChanges((fromA, toA, fromB, _toB, inserted) => {
+      if (!isPureIndentChange) {
+        return;
+      }
+
+      if (fromA < visibleFrom || toA > visibleTo) {
+        isPureIndentChange = false;
+        return;
+      }
+
+      const deletedText = tr.startState.doc.sliceString(fromA, toA);
+      const insertedText = inserted.toString();
+
+      if (
+        deletedText === insertedText ||
+        !/^[ \t]*$/.test(deletedText) ||
+        !/^[ \t]*$/.test(insertedText)
+      ) {
+        isPureIndentChange = false;
+        return;
+      }
+
+      const prevLine = tr.startState.doc.lineAt(fromA);
+      if (toA > prevLine.to) {
+        isPureIndentChange = false;
+        return;
+      }
+
+      const prevLeadingCols = getLeadingIndentColumns(prevLine.text, tabSize);
+      const prevLeadingEnd =
+        prevLine.from +
+        getIndentPrefixLength(prevLine.text, prevLeadingCols, tabSize);
+
+      if (toA > prevLeadingEnd) {
+        isPureIndentChange = false;
+        return;
+      }
+
+      const nextLine = tr.newDoc.lineAt(fromB);
+      const nextLeadingCols = getLeadingIndentColumns(nextLine.text, tabSize);
+
+      if (prevLine.from === visibleFrom) {
+        if (nextLeadingCols !== prevState.baseIndentColumns) {
+          isDisallowed = true;
+        }
+      } else if (
+        prevLeadingCols >= prevState.baseIndentColumns &&
+        nextLeadingCols < prevState.baseIndentColumns
+      ) {
+        isDisallowed = true;
+      }
+    });
+
+    if (isPureIndentChange && isDisallowed) {
+      return [];
     }
 
     return null;

@@ -242,3 +242,178 @@ test("should update decorations dynamically when a new indented line is inserted
     ]
   );
 });
+
+test("should block unindenting the zoomed root line", () => {
+  const doc = ["- level 1", "\t\t- level 3", "\t\t\t- level 4"].join("\n");
+  const { state } = createTestSetup(doc);
+  const line2 = state.doc.line(2);
+  const line3 = state.doc.line(3);
+
+  const zoomedState = state.update({
+    effects: [zoomInEffect.of({ from: line2.from, to: line3.to })],
+    selection: EditorSelection.cursor(line2.from + 4),
+  }).state;
+
+  const afterNoEvent = zoomedState.update({
+    changes: { from: line2.from, to: line2.from + 1, insert: "" },
+  }).state;
+  expect(afterNoEvent.doc.toString()).toBe(doc);
+
+  const afterDelete = zoomedState.update({
+    changes: { from: line2.from, to: line2.from + 1, insert: "" },
+    userEvent: "delete",
+  }).state;
+  expect(afterDelete.doc.toString()).toBe(doc);
+
+  const afterDedent = zoomedState.update({
+    changes: { from: line2.from, to: line2.from + 1, insert: "" },
+    userEvent: "input.dedent",
+  }).state;
+  expect(afterDedent.doc.toString()).toBe(doc);
+});
+
+test("should block multi-line unindent affecting both root and child lines", () => {
+  const doc = ["- level 1", "\t\t- level 3", "\t\t\t- level 4"].join("\n");
+  const { state } = createTestSetup(doc);
+  const line2 = state.doc.line(2);
+  const line3 = state.doc.line(3);
+
+  const zoomedState = state.update({
+    effects: [zoomInEffect.of({ from: line2.from, to: line3.to })],
+    selection: EditorSelection.range(line2.from + 4, line3.to),
+  }).state;
+
+  const afterUnindent = zoomedState.update({
+    changes: [
+      { from: line2.from, to: line2.from + 1, insert: "" },
+      { from: line3.from, to: line3.from + 1, insert: "" },
+    ],
+  }).state;
+
+  expect(afterUnindent.doc.toString()).toBe(doc);
+});
+
+test("should block unindenting a child line already at visual level 0", () => {
+  const doc = ["- level 1", "\t\t- level 3", "\t\tchild"].join("\n");
+  const { state } = createTestSetup(doc);
+  const line2 = state.doc.line(2);
+  const line3 = state.doc.line(3);
+
+  const zoomedState = state.update({
+    effects: [zoomInEffect.of({ from: line2.from, to: line3.to })],
+    selection: EditorSelection.cursor(line3.from + 4),
+  }).state;
+
+  const afterUnindent = zoomedState.update({
+    changes: { from: line3.from, to: line3.from + 1, insert: "" },
+    userEvent: "input.dedent",
+  }).state;
+
+  expect(afterUnindent.doc.toString()).toBe(doc);
+});
+
+test("should allow unindenting a deeper child line while staying at or above base level", () => {
+  const doc = ["- level 1", "\t\t- level 3", "\t\t\t- level 4"].join("\n");
+  const { state } = createTestSetup(doc);
+  const line2 = state.doc.line(2);
+  const line3 = state.doc.line(3);
+
+  const zoomedState = state.update({
+    effects: [zoomInEffect.of({ from: line2.from, to: line3.to })],
+    selection: EditorSelection.cursor(line3.from + 5),
+  }).state;
+
+  const afterUnindent = zoomedState.update({
+    changes: { from: line3.from, to: line3.from + 1, insert: "" },
+    userEvent: "input.dedent",
+  }).state;
+
+  expect(afterUnindent.doc.toString()).toBe(
+    ["- level 1", "\t\t- level 3", "\t\t- level 4"].join("\n")
+  );
+});
+
+test("should allow undo even when it reduces leading indentation", () => {
+  const doc = ["- level 1", "\t\t- level 3", "\t\t\t- level 4"].join("\n");
+  const { state } = createTestSetup(doc);
+  const line2 = state.doc.line(2);
+  const line3 = state.doc.line(3);
+
+  const zoomedState = state.update({
+    effects: [zoomInEffect.of({ from: line2.from, to: line3.to })],
+  }).state;
+
+  const afterUndo = zoomedState.update({
+    changes: { from: line2.from, to: line2.from + 1, insert: "" },
+    userEvent: "undo",
+  }).state;
+
+  expect(afterUndo.doc.toString()).toBe(
+    ["- level 1", "\t- level 3", "\t\t\t- level 4"].join("\n")
+  );
+});
+
+test("should block indenting the zoomed root line", () => {
+  const doc = ["- level 1", "\t\t- level 3", "\t\t\t- level 4"].join("\n");
+  const { state } = createTestSetup(doc);
+  const line2 = state.doc.line(2);
+  const line3 = state.doc.line(3);
+
+  const zoomedState = state.update({
+    effects: [zoomInEffect.of({ from: line2.from, to: line3.to })],
+    selection: EditorSelection.cursor(line2.from + 4),
+  }).state;
+
+  const afterInsertTabAtStart = zoomedState.update({
+    changes: { from: line2.from, insert: "\t" },
+  }).state;
+  expect(afterInsertTabAtStart.doc.toString()).toBe(doc);
+
+  const afterInsertSpacesAtPrefixEnd = zoomedState.update({
+    changes: { from: line2.from + 2, insert: "    " },
+    userEvent: "input.indent",
+  }).state;
+  expect(afterInsertSpacesAtPrefixEnd.doc.toString()).toBe(doc);
+});
+
+test("should block multi-line indent affecting both root and child lines", () => {
+  const doc = ["- level 1", "\t\t- level 3", "\t\t\t- level 4"].join("\n");
+  const { state } = createTestSetup(doc);
+  const line2 = state.doc.line(2);
+  const line3 = state.doc.line(3);
+
+  const zoomedState = state.update({
+    effects: [zoomInEffect.of({ from: line2.from, to: line3.to })],
+    selection: EditorSelection.range(line2.from + 4, line3.to),
+  }).state;
+
+  const afterIndent = zoomedState.update({
+    changes: [
+      { from: line2.from, insert: "\t" },
+      { from: line3.from, insert: "\t" },
+    ],
+  }).state;
+
+  expect(afterIndent.doc.toString()).toBe(doc);
+});
+
+test("should allow indenting a child line", () => {
+  const doc = ["- level 1", "\t\t- level 3", "\t\t- child"].join("\n");
+  const { state } = createTestSetup(doc);
+  const line2 = state.doc.line(2);
+  const line3 = state.doc.line(3);
+
+  const zoomedState = state.update({
+    effects: [zoomInEffect.of({ from: line2.from, to: line3.to })],
+    selection: EditorSelection.cursor(line3.from + 4),
+  }).state;
+
+  const afterIndent = zoomedState.update({
+    changes: { from: line3.from, insert: "\t" },
+    userEvent: "input.indent",
+  }).state;
+
+  expect(afterIndent.doc.toString()).toBe(
+    ["- level 1", "\t\t- level 3", "\t\t\t- child"].join("\n")
+  );
+});

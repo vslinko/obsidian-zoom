@@ -6,6 +6,7 @@ import { LimitSelectionFeature } from "./features/LimitSelectionFeature";
 import { ListsStylesFeature } from "./features/ListsStylesFeature";
 import { ResetZoomWhenVisibleContentBoundariesViolatedFeature } from "./features/ResetZoomWhenVisibleContentBoundariesViolatedFeature";
 import { SettingsTabFeature } from "./features/SettingsTabFeature";
+import { UnindentZoomedContentFeature } from "./features/UnindentZoomedContentFeature";
 import { ZoomFeature } from "./features/ZoomFeature";
 import { ZoomOnClickFeature } from "./features/ZoomOnClickFeature";
 import { LoggerService } from "./services/LoggerService";
@@ -62,6 +63,11 @@ export default class ObsidianZoomPlugin extends Plugin {
       this.zoomFeature
     );
     const listsStylesFeature = new ListsStylesFeature(settings);
+    const unindentZoomedContentFeature = new UnindentZoomedContentFeature(
+      this,
+      settings,
+      this.zoomFeature
+    );
 
     this.features = [
       settingsTabFeature,
@@ -71,6 +77,7 @@ export default class ObsidianZoomPlugin extends Plugin {
       headerNavigationFeature,
       zoomOnClickFeature,
       listsStylesFeature,
+      unindentZoomedContentFeature,
     ];
 
     for (const feature of this.features) {
